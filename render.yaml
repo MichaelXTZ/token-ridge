@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: token-ridge-order-service
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: node --version
+    startCommand: node work/server.cjs
+    healthCheckPath: /api/catalog
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 24.12.0
+      - key: HOST
+        value: "0.0.0.0"
