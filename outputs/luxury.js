@@ -1,0 +1,116 @@
+/* TOKEN RIDGE atelier layer v3 — luxury references: Porsche / Mercedes-Benz / Ferrari / Rolex.
+   Gemini critique applied (Helium was paywalled in-account; Auto+search used). Grok check pending. */
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const PROMPT=`你是我专属的「数据热力图印刷设计师」。请为 TOKEN RIDGE TR-01 山地硬壳定制一张可直接印在衣服上的 8K 热力图。
+
+【先向我要数据，禁止编造】
+第一步只问我三件事，等我回复后再生成：1) 平台与用户名（如 Muse / Codex / GitHub）；2) 我的真实用量数据（我会粘贴 CSV/JSON/截图，或逐日数字）；3) 偏好配色（石墨绿 / 熔岩橙 / 冰川蓝 / 香槟金）与印制位置（后背 / 胸前 / 右臂）。没有真实数据时绝不许虚构数字、日期或总量。
+
+【画面规格 · 必须严格执行】
+- 画布：7680×4320 px（8K，16:9 横版），sRGB，PNG 导出；若你的工具上限低于 8K，先以最高分辨率生成再无损放大到 7680×4320，并明确告诉我原始分辨率。
+- 构图：GitHub 贡献图式热力矩阵——横轴 52 周、纵轴 7 天（Mon–Sun），圆角方格（圆角≈格宽 22%），格距均匀，四周留白 ≥6% 安全边距，重要内容不贴边。
+- 数据映射：颜色深浅严格对应我给的每日用量分位（5 档），零用量为近黑灰；图例 Less→More 五档与矩阵同色阶。
+- 文字（全部横向、从左到右阅读，右臂印制也必须横着，禁止竖排/旋转文字）：顶部小字平台名 + @用户名；主标题为总用量（如 2.4B TOKENS）；底部月份 Jan–Dec、图例、年份。字体用现代无衬线，字距拉开，层级克制，像奢侈品官网排版。
+- 质感：深黑底（#0A0A0A）或透明底二选一并说明；格子带极细高光与微妙纵深，禁止廉价荧光、禁止杂乱装饰、禁止水印、禁止多余 Logo、禁止错别字与乱码。
+- 印刷安全：所有文字与格子边缘锐利、无压缩噪点、无半透明脏边；缩放到 30cm 宽印在硬壳面料上仍清晰。
+
+【交付】
+直接输出最终图片文件（不要只给描述）。输出后附一行核对清单：分辨率 / 是否横向 / 数据来源 / 配色 / 底色。任何一项不达标，先自检重做再交付。`;
+const css=`
+:root{--ink:#f5f2ea;--mut:#9a968c;--gold:#c8a96a;--line:rgba(245,242,234,.14)}
+html{background:#050505}body{background:#050505!important;color:var(--ink)!important;font-family:Inter,system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif!important}
+::selection{background:var(--gold);color:#000}:focus-visible{outline:1px solid var(--gold)!important;outline-offset:3px}
+#stage{background:radial-gradient(ellipse 70% 55% at 50% 38%,#2b2b2e 0%,#141415 45%,#050505 78%)!important;position:relative}
+#stage:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 90% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.75) 100%);z-index:2}
+#stage canvas{filter:contrast(1.06) saturate(.92)}
+header,#navline{color:var(--ink)!important}header button,#home,#about{background:transparent!important;color:var(--ink)!important;border-color:var(--line)!important;letter-spacing:.18em}
+#intro{color:var(--ink)!important}#intro h1{font-weight:200!important;letter-spacing:.01em!important;line-height:1.02!important;font-size:clamp(44px,4.6vw,76px)!important}
+#intro p{color:var(--mut)!important;font-weight:300;letter-spacing:.04em;line-height:1.9}
+#upload{background:var(--ink)!important;color:#050505!important;border:1px solid var(--ink)!important;border-radius:999px!important;padding:14px 30px!important;letter-spacing:.14em;font-weight:500;transition:.45s cubic-bezier(.22,1,.36,1)}
+#upload:hover{background:transparent!important;color:var(--ink)!important}
+#details{color:var(--mut)!important;letter-spacing:.2em}
+#rail button{color:var(--mut)!important;letter-spacing:.3em;background:transparent!important;border-color:transparent!important}
+#rail button[aria-pressed=true]{color:var(--ink)!important;border-bottom:1px solid var(--gold)!important}
+#tools button{background:rgba(10,10,10,.55)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:999px!important;backdrop-filter:blur(12px);transition:.4s}
+#tools button:hover{border-color:var(--gold)!important;color:var(--gold)!important}
+aside{background:#0a0a0a!important;color:var(--ink)!important;border-left:1px solid var(--line)!important;scrollbar-width:thin;scrollbar-color:#333 transparent}
+aside h2{font-weight:200!important;letter-spacing:.02em!important}aside h2:before{content:'ATELIER — BESPOKE PRINT';display:block;font-size:10px;letter-spacing:.42em;color:var(--gold);margin-bottom:14px;font-weight:500}
+aside *{border-color:var(--line)!important}aside label,aside legend,aside h3{color:var(--mut)!important;letter-spacing:.24em!important;font-size:11px!important;text-transform:uppercase}
+aside p{color:var(--mut)!important;line-height:1.8}
+#locations button,#sizes button{background:transparent!important;color:var(--mut)!important;border:1px solid var(--line)!important;border-radius:999px!important;padding:10px 18px!important;letter-spacing:.12em;transition:.4s}
+#locations button:hover,#sizes button:hover{color:var(--ink)!important;border-color:rgba(245,242,234,.5)!important}
+#locations button[aria-pressed=true],#sizes button[aria-pressed=true]{background:var(--ink)!important;color:#050505!important;border-color:var(--ink)!important}
+aside input[type=text],aside input:not([type]){background:transparent!important;color:var(--ink)!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:10px 2px!important}
+aside input:focus{border-bottom-color:var(--gold)!important;outline:none!important}
+#enlarge{background:#000!important;border:1px solid var(--line)!important;border-radius:6px!important;overflow:hidden;transition:.5s cubic-bezier(.22,1,.36,1)}
+#enlarge:hover{border-color:rgba(200,169,106,.65)!important;transform:translateY(-2px)}
+#source{width:100%;background:transparent!important;color:var(--gold)!important;border:1px solid rgba(200,169,106,.55)!important;border-radius:999px!important;padding:13px 20px!important;letter-spacing:.16em;cursor:pointer;transition:.4s}
+#source:hover{background:var(--gold)!important;color:#050505!important}
+#buy{background:var(--ink)!important;color:#050505!important;border:1px solid var(--ink)!important;border-radius:999px!important;padding:18px!important;letter-spacing:.22em;font-weight:600;transition:.45s cubic-bezier(.22,1,.36,1)}
+#buy:hover{background:transparent!important;color:var(--ink)!important}
+#save{background:transparent!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:999px!important;padding:16px!important;letter-spacing:.18em}
+#shipping{color:var(--mut)!important;background:transparent!important}footer{color:#55524b!important;letter-spacing:.14em}
+.atelier{margin:22px 0;padding:26px 0 4px;border-top:1px solid var(--line)}
+.atelier .eyebrow{font-size:10px;letter-spacing:.42em;color:var(--gold);margin-bottom:16px}
+.atelier .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+.atelier .step b{display:block;font-weight:200;font-size:26px;color:var(--ink);margin-bottom:6px}
+.atelier .step span{font-size:11px;color:var(--mut);letter-spacing:.08em;line-height:1.7;display:block}
+.atelier .drop{border:1px dashed rgba(245,242,234,.3);border-radius:6px;padding:26px 18px;text-align:center;cursor:pointer;transition:.4s;color:var(--mut);letter-spacing:.14em;font-size:12px;line-height:2}
+.atelier .drop:hover,.atelier .drop.over{border-color:var(--gold);color:var(--ink);background:rgba(200,169,106,.06)}
+.atelier .status{font-size:11px;color:var(--gold);letter-spacing:.1em;margin-top:12px;min-height:16px;line-height:1.8}
+.atelier details{margin-top:14px}.atelier summary{cursor:pointer;color:var(--mut);font-size:11px;letter-spacing:.24em}
+.atelier pre{white-space:pre-wrap;font-size:11px;line-height:1.9;color:#cfcbc2;background:#000;border:1px solid var(--line);border-radius:6px;padding:16px;max-height:260px;overflow:auto}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#intro,#rail,#tools,aside{animation:rise .9s cubic-bezier(.22,1,.36,1) both}aside{animation-delay:.15s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+`;
+const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+/* --- replace CSV import with prompt-copy + 8K upload --- */
+const chart=$('#chart');let custom=null,bypass=false;
+const file=document.createElement('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;document.body.appendChild(file);
+$$('input[type=file]').forEach(i=>{if(i!==file){i.disabled=true;i.style.display='none'}});
+function status(t){const s=$('.atelier .status');if(s)s.textContent=t}
+async function copyPrompt(btn){try{await navigator.clipboard.writeText(PROMPT)}catch(e){const t=document.createElement('textarea');t.value=PROMPT;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}
+ const old=btn.textContent;btn.textContent='✓ 已复制 — 粘贴到你的 AI';status('提示词已复制。粘贴到你的 AI，回答它的三个问题，生成 8K 图后回到这里上传。');setTimeout(()=>btn.textContent=old,3200)}
+function swap(id,text,fn){const el=$(id);if(!el)return null;const c=el.cloneNode(true);c.textContent=text;el.replaceWith(c);c.addEventListener('click',e=>{e.preventDefault();fn(c)});return c}
+swap('#source','01 · 复制最强 AI 提示词',copyPrompt);
+swap('#upload','上传 8K 热力图 ↗',()=>file.click());
+const box=document.createElement('section');box.className='atelier';
+box.innerHTML=`<div class=eyebrow>YOUR DATA, YOUR MASTERPIECE</div><div class=steps><div class=step><b>01</b><span>复制上方最强提示词</span></div><div class=step><b>02</b><span>粘贴到你自己的 AI，生成 8K 热力图</span></div><div class=step><b>03</b><span>上传 8K 图，在此预览上身效果</span></div></div><div class=drop role=button tabindex=0>03 · 上传 8K 热力图<br>PNG / JPG / WebP · 点击或拖放至此 · 建议 7680×4320</div><div class=status></div><details><summary>查看提示词全文</summary><pre></pre></details>`;
+box.querySelector('pre').textContent=PROMPT;
+const anchor=$('#enlarge');if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(box,anchor.nextSibling);
+const drop=box.querySelector('.drop');
+drop.addEventListener('click',()=>file.click());
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')file.click()});
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)load(f)});
+file.addEventListener('change',()=>{if(file.files[0])load(file.files[0])});
+function drawCustom(){if(!custom||!chart)return;const x=chart.getContext('2d'),W=chart.width,H=chart.height;
+ const s=Math.max(W/custom.width,H/custom.height),w=custom.width*s,h=custom.height*s;
+ x.save();x.fillStyle='#0a0a0a';x.fillRect(0,0,W,H);x.drawImage(custom,(W-w)/2,(H-h)/2,w,h);x.restore()}
+function currentLoc(){return $$('#locations button').find(b=>b.getAttribute('aria-pressed')==='true')||$$('#locations button')[0]}
+function applyPlacement(btn){if(!btn)return;
+ if(/右臂/.test(btn.textContent)&&chart){ /* horizontal on right arm: pre-rotate -90deg so print reads left-to-right across the arm */
+  const copy=document.createElement('canvas');copy.width=chart.width;copy.height=chart.height;
+  copy.getContext('2d').drawImage(chart,0,0);const x=chart.getContext('2d');
+  x.save();x.fillStyle='#0a0a0a';x.fillRect(0,0,chart.width,chart.height);
+  x.translate(chart.width/2,chart.height/2);x.rotate(-Math.PI/2);
+  x.drawImage(copy,-copy.width/2,-copy.height/2);x.restore();
+  bypass=true;btn.click();bypass=false;
+  setTimeout(()=>{chart.getContext('2d').drawImage(copy,0,0)},350);
+ }else{bypass=true;btn.click();bypass=false}}
+function load(f){if(!/^image\//.test(f.type)){status('请选择图片文件（PNG / JPG / WebP）。');return}
+ const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{custom=img;drawCustom();applyPlacement(currentLoc());
+  const k=img.width>=7000?'8K 规格 ✓':img.width>=3800?'接近 4K，建议导出 7680×4320 以获得最佳印刷效果':'分辨率偏低，建议让 AI 导出 7680×4320（8K）';
+  status('已上身预览 · '+img.width+'×'+img.height+' · '+k);URL.revokeObjectURL(url)};
+ img.onerror=()=>status('图片读取失败，请换一张 PNG / JPG 再试。');img.src=url}
+/* right-arm horizontal + keep custom art when other controls redraw */
+document.addEventListener('click',e=>{const b=e.target.closest('#locations button');
+ if(b&&!bypass&&/右臂/.test(b.textContent)){e.preventDefault();e.stopPropagation();applyPlacement(b)}},true);
+document.addEventListener('click',e=>{if(!custom||bypass)return;
+ if(e.target.closest('#tones,#colors,#identity,#sizes'))setTimeout(()=>{drawCustom();applyPlacement(currentLoc())},60)});
+})();
