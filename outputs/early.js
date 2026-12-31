@@ -18,3 +18,18 @@ CanvasRenderingContext2D.prototype.drawImage=function(src,...a){try{
 }catch(e){}
  return orig.call(this,src,...a)};
 })();
+/* v2 broad: any rotated print draw (arm) counter-rotated; custom art substitutes print-like source */
+(()=>{const prev=CanvasRenderingContext2D.prototype.drawImage;
+CanvasRenderingContext2D.prototype.drawImage=function(src,...a){try{
+ const w=src&&(src.naturalWidth||src.width),h=src&&(src.naturalHeight||src.height);
+ const t=this.getTransform?this.getTransform():{b:0,c:0};
+ const rotated=Math.abs(t.b)>0.01||Math.abs(t.c)>0.01;
+ const printLike=w>=600&&h>=300&&w/h>1.2&&w/h<2.4&&this.canvas.width>=600;
+ if(printLike&&(rotated||window.__TR.custom)){
+  let s=src;
+  if(window.__TR.custom&&src!==window.__TR.custom){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),img=window.__TR.custom,k=Math.max(w/img.width,h/img.height);x.fillStyle='#0a0a0a';x.fillRect(0,0,w,h);prev.call(x,img,(w-img.width*k)/2,(h-img.height*k)/2,img.width*k,img.height*k);s=c}
+  if(rotated){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#0a0a0a';x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.rotate(-Math.PI/2);prev.call(x,s,-w/2,-h/2);s=c}
+  return prev.call(this,s,...a)}
+}catch(e){}
+ return prev.call(this,src,...a)};
+})();
