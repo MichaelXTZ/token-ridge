@@ -140,18 +140,20 @@ const swatches=[
  ['熔岩红','#c63a26',[.91,.186,.104]]
 ]
 let tone=0
+const toneEnglish=['FROST GREY','OBSIDIAN BLACK','DEEP SEA BLUE','TUNDRA GREEN','DUNE BEIGE','LAVA RED']
 const toneLabel=()=>swatches[tone][0]
 function changeTone(i){
  tone=i
  let [name,hex,rgb]=swatches[i]
  shader.uniforms.cloth.value.set(...rgb)
  $('#toneName').textContent=$('#specTone').textContent=name
+ $('#toneEnglish').textContent=toneEnglish[i]
  document.documentElement.style.setProperty('--cloth',hex)
  Array.from($('#tones').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
  paint()
 }
 swatches.forEach(([name,hex],i)=>{
- let b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name)
+ let b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed','false')
  b.style.setProperty('--swatch',hex);b.onclick=()=>changeTone(i);$('#tones').append(b)
 })
 let seed=119,rnd=()=>((seed=seed*16807%2147483647)/2147483647),sample=Array.from({length:182},(_,i)=>rnd()<.19&&i<171?0:Math.ceil(1300000*rnd()**1.4)),data=sample,allDays=null,portrait=null
@@ -178,11 +180,23 @@ function paint(){
  ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2.8;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();ctx.roundRect(x-33,27,33,33,12);ctx.stroke();ctx.beginPath();ctx.moveTo(x-24,38);ctx.lineTo(x-19,43);ctx.lineTo(x-24,48);ctx.moveTo(x-16,49);ctx.lineTo(x-10,49);ctx.stroke()
  data.forEach((n,i)=>{ctx.globalAlpha=n ? .33+.67*Math.sqrt(n/max) : 1;ctx.fillStyle=n?color:'rgba(143,146,153,.36)';ctx.beginPath();ctx.roundRect(24+22.7*Math.floor(i/7),105+i%7*22.9,18.6,18.6,4.4);ctx.fill()})
  ctx.globalAlpha=1;ctx.textAlign='center'
- values.forEach((v,i)=>{let cx=90+i*150;ctx.fillStyle=dark?'white':'#18181a';ctx.font='550 24px Ridge,Arial';ctx.fillText(v,cx,319,136);ctx.font='18px Ridge,Arial';ctx.fillStyle=dark?'#f1f1f2':'#39393b';ctx.fillText(['total tokens','peak day','current streak','longest streak'][i],cx,347,141);if(i<3){ctx.fillStyle='#ededed';ctx.fillRect(cx+75,304,1,40)}})
+ values.forEach((v,i)=>{let cx=90+i*150;ctx.fillStyle=dark?'white':'#18181a';ctx.font='550 24px Ridge,Arial';ctx.fillText(v,cx,319,136);ctx.font='24px Ridge,Arial';ctx.fillStyle=dark?'#f1f1f2':'#39393b';ctx.fillText(['total tokens','peak day','current streak','longest streak'][i],cx,350,141);if(i<3){ctx.fillStyle='#ededed';ctx.fillRect(cx+75,304,1,40)}})
  ctx.restore();let chart=$('#chart');chart.getContext('2d').clearRect(0,0,chart.width,chart.height);chart.getContext('2d').drawImage(print,0,0,chart.width,chart.height)
  ink.map.needsUpdate=true;draw()
 }
-$('#user').oninput=$('#platform').oninput=paint
+function updatePreview(){
+ paint()
+ if($('#hint').dataset.validation!=='required')return
+ const userValid=!!$('#user').value.trim().replace(/^@+/,'')
+ const platformValid=!!$('#platform').value.trim()
+ $('#user').setAttribute('aria-invalid',String(!userValid))
+ $('#platform').setAttribute('aria-invalid',String(!platformValid))
+ if(userValid&&platformValid){
+  delete $('#hint').dataset.validation
+  $('#hint').textContent='填写用户名与平台以生成预览，提交前需填写'
+ }
+}
+$('#user').oninput=$('#platform').oninput=updatePreview
 document.fonts.ready.then(paint)
 $('#face').onclick=()=>$('#avatar').click()
 $('#avatar').onchange=async e=>{
@@ -194,8 +208,8 @@ $('#avatar').onchange=async e=>{
 }
 $('#enlarge').onclick=()=>{openBox('查看印花原稿','<p>每列代表 7 天，展示最近 26 周。四项统计覆盖全部导入记录，当前连续天数截至最后一条记录。</p><img alt="印花原稿"><button id="art" class="action">下载印花 PNG</button>');$('#content img').src=print.toDataURL();$('#art').onclick=()=>download(print.toDataURL(),'TR01-print.png')}
 function select(i,move=true){idx=i;document.querySelectorAll('.locations button').forEach((el,j)=>el.setAttribute('aria-pressed',i===j));place(i);if(move)turn(views[i],i);else{angle=views[i];draw()}}
-loc.forEach((x,i)=>{let btn=document.createElement('button');btn.innerHTML='<svg viewBox="0 0 44 38"><path d="M16 6q1-5 6-5t6 5l8 4 6 22-6 2-5-15 1 17H12l1-17-5 15-6-2 6-22zM16 6q6 7 12 0"/><path d="'+(i===1?'M22 10v26':'M16 7q6 13 12 0')+'"/><rect stroke="none" fill="#ff7038" '+['x="15" y="15" width="14" height="6"','x="14" y="14" width="7" height="4"','x="33" y="12" width="4" height="10" transform="rotate(-14 35 17)"','x="16" y="28" width="12" height="4"'][i]+'/></svg>'+x;btn.onclick=()=>select(i);$('.locations').append(btn)})
-palettes.forEach((x,i)=>{let btn=document.createElement('button');btn.style.setProperty('--color',x);btn.setAttribute('aria-label',names[i]);btn.onclick=()=>{col=i;[...$('#colors').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));paint()};$('#colors').append(btn)})
+loc.forEach((x,i)=>{let btn=document.createElement('button');btn.innerHTML='<svg viewBox="0 0 44 38"><path d="M16 6q1-5 6-5t6 5l8 4 6 22-6 2-5-15 1 17H12l1-17-5 15-6-2 6-22zM16 6q6 7 12 0"/><path d="'+(i===1?'M22 10v26':'M16 7q6 13 12 0')+'"/><rect stroke="none" fill="#ff7038" '+['x="15" y="15" width="14" height="6"','x="14" y="14" width="7" height="4"','x="33" y="12" width="4" height="10" transform="rotate(-14 35 17)"','x="16" y="28" width="12" height="4"'][i]+'/></svg>'+x;btn.setAttribute('aria-pressed','false');btn.onclick=()=>select(i);$('.locations').append(btn)})
+palettes.forEach((x,i)=>{let btn=document.createElement('button');btn.style.setProperty('--color',x);btn.setAttribute('aria-label',names[i]);btn.setAttribute('aria-pressed','false');btn.onclick=()=>{col=i;[...$('#colors').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));paint()};$('#colors').append(btn)})
 changeTone(0);$('#colors').children[0].click();select([0,1,2,3].includes(+location.hash.slice(1))&&location.hash?+location.hash.slice(1):0,false);resize()
 $('#prev').onclick=()=>turn(angle-PI/4);$('#next').onclick=()=>turn(angle+PI/4);$('#reset').onclick=()=>turn(views[idx]);$('#home').onclick=()=>$('#stage').focus()
 let dialog=$('dialog')
@@ -226,7 +240,7 @@ function options(){
  $('#price').textContent=money(catalog.price)
  $('#buy').textContent=$('#mobileBuy').textContent='填写收货信息 · '+money(catalog.price)
  $('#sizes').replaceChildren()
- catalog.sizes.forEach(x=>{let b=document.createElement('button');b.textContent=x;b.onclick=()=>{size=x;for(const s of $('#sizes').children)s.setAttribute('aria-pressed',s===b)};$('#sizes').append(b)})
+ catalog.sizes.forEach(x=>{let b=document.createElement('button');b.textContent=x;b.setAttribute('aria-pressed','false');b.onclick=()=>{size=x;for(const s of $('#sizes').children)s.setAttribute('aria-pressed',s===b)};$('#sizes').append(b)})
  $('#sizes').children[Math.min(1,catalog.sizes.length-1)].click()
 }
 options()
@@ -240,7 +254,7 @@ $('#buy').onclick=async()=>{
  await service
  if(order?.status==="pending"){openBox("测试收银台","");payment();return}
  if(!$('#user').value.trim().replace(/^@+/,'')||!$('#platform').value.trim()){
- $('#hint').textContent='请填写用户名和平台后继续';$('#user').focus();if($('#user').value.trim().replace(/^@+/,''))$('#platform').focus();return}
+ $('#hint').dataset.validation='required';$('#hint').textContent='请填写用户名和平台后继续';$('#user').setAttribute('aria-invalid',String(!$('#user').value.trim().replace(/^@+/,'')));$('#platform').setAttribute('aria-invalid',String(!$('#platform').value.trim()));$('#user').focus();if($('#user').value.trim().replace(/^@+/,''))$('#platform').focus();return}
  openBox('确认定制与收货信息','<p id="summary"></p><img style="max-height:17vh;object-fit:contain" alt="待印制的图案"><p class="warm" id="testNote"></p><form id="delivery" autocomplete="off"><div class="row"><label>收件人<input name="recipient" required maxlength="32" placeholder="姓名"></label><label>手机<input name="phone" type="tel" inputmode="numeric" pattern="1[0-9]{10}" maxlength="11" required placeholder="11 位手机号"></label></div><label>中国大陆收货地址<input name="address" required minlength="8" maxlength="140" placeholder="省市区、街道和门牌号"></label><div class="row"><label>数量<select name="qty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="fake" type="button">填入测试地址 ↗</button></div><div class="row"><span>合计</span><strong id="bill"></strong></div><label style="display:block"><input style="width:auto" required type="checkbox"> 我已核对印花、尺码和地址</label><small role="alert" id="msg"></small><button class="action" id="submitOrder">提交测试订单</button></form>')
  $('#summary').textContent=summary();$('#content img').src=print.toDataURL()
  $('#testNote').textContent=(data===sample?'当前印花为示例用量。':'')+'仅测试，不扣款、不发货，请使用虚拟信息。'+(online?'订单和印花保存在本地测试服务。':'离线演示，订单仅在此页面有效。')
