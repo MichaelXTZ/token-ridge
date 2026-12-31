@@ -75,3 +75,4 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.lo
 document.addEventListener('change',e=>{if(e.target.type==='file')setTimeout(sched,900)},true);
 document.addEventListener('drop',()=>setTimeout(sched,1100),true);
 })();
+setInterval(()=>{if(window.__TR.arm||window.__TR.custom)run()},900);
