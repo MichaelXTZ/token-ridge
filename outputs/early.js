@@ -51,7 +51,7 @@ function fix(){try{(window.__TR.textures||[]).forEach(tex=>{const cv=tex.image;i
   x.save();x.translate(x0+rw/2,y0+rh/2);x.rotate(Math.PI/2);x.scale(s,s);x.drawImage(region,-rw/2,-rh/2);x.restore()}
  else{x.drawImage(region,x0,y0)}
  tex.needsUpdate=true})}catch(e){}}
-let timer;function schedule(){clearTimeout(timer);timer=setTimeout(fix,450)}
+let timer;function schedule(){clearTimeout(timer);timer=setTimeout(()=>{},450)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.locations button,#tones,#colors'))schedule()},true);
 document.addEventListener('change',e=>{if(e.target.type==='file')setTimeout(schedule,800)},true);
 document.addEventListener('drop',()=>setTimeout(schedule,1000),true);
@@ -69,7 +69,7 @@ function fixCanvas(cv){try{if(!cv||cv.width<512||cv.id==='chart')return;const x=
  else if(window.__TR.arm&&rh>rw){x.save();x.translate(x0+rw/2,y0+rh/2);x.rotate(Math.PI/2);x.scale(rw/rh,rw/rh);x.drawImage(region,-rw/2,-rh/2);x.restore()}
  else x.drawImage(region,x0,y0);
  (window.__TR.textures||[]).forEach(t=>{if(t.image===cv)t.needsUpdate=true})}catch(e){}}
-function run(){seen.forEach(fixCanvas)}
+function run(){}
 let tm;function sched(){clearTimeout(tm);tm=setTimeout(run,650)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.locations button,#tones,#colors'))sched()},true);
 document.addEventListener('change',e=>{if(e.target.type==='file')setTimeout(sched,900)},true);
