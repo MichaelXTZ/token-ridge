@@ -1,25 +1,57 @@
 'use strict'
-const {createServer}=require('node:http'),{DatabaseSync}=require('node:sqlite'),{createHash,randomUUID}=require('node:crypto'),fs=require('node:fs'),path=require('node:path')
+const {createServer}=require('node:http'),{DatabaseSync}=require('node:sqlite'),{createHash,randomUUID}=require('node:crypto'),{isIP}=require('node:net'),fs=require('node:fs'),path=require('node:path')
 const catalog={mode:'test',price:69900,sizes:['S','M','L','XL','XXL'],shipping:0}
 const hash=s=>createHash('sha256').update(s).digest('hex')
+const allowedOrigins=new Set(['https://michaelxtz.github.io'])
+const orderRequests=new Map(),orderLimit=30,orderWindow=60_000
+function takeOrderToken(req){
+ const forwarded=req.headers['x-forwarded-for'],candidate=typeof forwarded==='string'?forwarded.split(',')[0].trim():''
+ const key=isIP(candidate)?candidate:req.socket.remoteAddress||'unknown',now=Date.now()
+ let record=orderRequests.get(key)
+ if(!record||record.until<=now)record={count:0,until:now+orderWindow}
+ if(record.count>=orderLimit)return Math.max(1,Math.ceil((record.until-now)/1000))
+ record.count++;orderRequests.set(key,record)
+ if(orderRequests.size>10_000){
+  for(const [ip,entry] of orderRequests)if(entry.until<=now)orderRequests.delete(ip)
+  while(orderRequests.size>10_000)orderRequests.delete(orderRequests.keys().next().value)
+ }
+ return 0
+}
 function start(file){
  const db=new DatabaseSync(file)
  db.exec(`PRAGMA busy_timeout=3000;CREATE TABLE IF NOT EXISTS orders(
  id TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, fingerprint TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP,
  amount INTEGER NOT NULL, status TEXT NOT NULL, details TEXT NOT NULL, artwork BLOB NOT NULL, attempts INTEGER DEFAULT 0);`)
  const home=fs.readFileSync(path.join(__dirname,'../outputs/index.html'))
+ const staticFiles=new Map([
+  ['/favicon.svg',{body:fs.readFileSync(path.join(__dirname,'../outputs/favicon.svg')),type:'image/svg+xml;charset=utf-8'}],
+  ['/app.js',{body:fs.readFileSync(path.join(__dirname,'../outputs/app.js')),type:'text/javascript;charset=utf-8'}],
+  ['/vendor/three-r160.min.js',{body:fs.readFileSync(path.join(__dirname,'../outputs/vendor/three-r160.min.js')),type:'text/javascript;charset=utf-8'}]
+ ])
  const server=createServer(async(req,res)=>{
  const send=(status,data)=>{res.writeHead(status,{'content-type':'application/json;charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(data))}
- res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer')
+ res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()')
  try{
  const route=req.url.split('?')[0]
+ const forwardedProto=req.headers['x-forwarded-proto'],protocol=typeof forwardedProto==='string'?forwardedProto.split(',')[0].trim():'http',origin=req.headers.origin
+ const sameOrigin=origin===protocol+'://'+req.headers.host
+ if(origin&&!allowedOrigins.has(origin)&&!sameOrigin)return send(403,{error:'请求来源错误'})
+ if(origin&&allowedOrigins.has(origin)){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin')}
+ if(req.method==='OPTIONS'&&['/api/orders','/api/checkout'].includes(route)){
+  if(!origin||!allowedOrigins.has(origin))return send(403,{error:'请求来源错误'})
+  if(req.headers['access-control-request-method']!=='POST')return send(405,{error:'不支持的请求方法'})
+  res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','content-type');res.setHeader('Access-Control-Max-Age','600')
+  res.writeHead(204);res.end();return
+ }
  if(req.method==='GET'&&['/','/index.html'].includes(route)){res.writeHead(200,{'content-type':'text/html;charset=utf-8','cache-control':'no-cache'});res.end(home);return}
+ if(req.method==='GET'&&staticFiles.has(route)){const asset=staticFiles.get(route);res.writeHead(200,{'content-type':asset.type,'content-length':asset.body.length,'cache-control':'public, max-age=3600'});res.end(asset.body);return}
  if(req.method==='GET'&&route==='/api/catalog')return send(200,catalog)
  if(req.method!=='POST'||!['/api/orders','/api/checkout'].includes(route))return send(404,{error:'无此接口'})
- const forwardedProto=req.headers['x-forwarded-proto']
- const protocol=typeof forwardedProto==='string'?forwardedProto.split(',')[0].trim():'http'
- if(req.headers.origin&&((protocol!=='http'&&protocol!=='https')||req.headers.origin!==protocol+'://'+req.headers.host))return send(403,{error:'请求来源错误'})
  if(req.headers['content-type']!=='application/json')return send(415,{error:'需要 JSON'})
+ if(route==='/api/orders'){
+  const retryAfter=takeOrderToken(req)
+  if(retryAfter){res.setHeader('Retry-After',String(retryAfter));return send(429,{error:'提交过于频繁，请稍后重试'})}
+ }
  let bytes=0,chunks=[]
  for await(let chunk of req){bytes+=chunk.length;if(bytes>3500000)return send(413,{error:'印花过大，请更换头像'});chunks.push(chunk)}
  let body=JSON.parse(Buffer.concat(chunks).toString())

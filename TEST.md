@@ -1,6 +1,6 @@
 # TOKEN RIDGE 单页测试店
 
-在 Windows 上使用 Node.js 24。双击 Start-Test.cmd，保留启动窗口。浏览器打开后，选位置、颜色和尺码，填用户名，可上传头像或导入 CSV。点击印花查看和下载原稿。点击「填写收货信息」，选择「填入测试地址」，核对内容，提交并模拟付款。关闭启动窗口可停止服务。双击 outputs/index.html 也能演示，离线订单仅保留在当前页面。
+在 Windows 上使用 Node.js 24。双击 Start-Test.cmd，保留启动窗口。浏览器打开后，选位置、颜色和尺码，填用户名，可上传头像或导入 CSV。点击印花查看和下载原稿。点击「填写收货信息」，选择「填入测试地址」，核对内容，提交并模拟付款。关闭启动窗口可停止服务。双击 outputs/index.html 也能离线演示；请保留同目录的 app.js 和 vendor/three-r160.min.js，离线订单仅保留在当前页面。
 
 仅使用虚拟信息。单价 ¥699，S 至 XXL，每单 1–5 件同款，中国大陆测试包邮。点击测试收银台的模拟失败可重试，取消和模拟成功为终态。测试收银台没有接入真实支付。浏览器当前标签页保留待支付订单入口。
 
@@ -12,7 +12,7 @@ CSV 为 date,tokens 两列，日期 YYYY-MM-DD，非负整数。同日相加，�
 
 ## 维护
 
-当前压缩包不包含 work/build.cjs；outputs/index.html 已是可运行网页，修改后重启服务即可。运行 node work/test-orders.cjs 可执行独立数据库测试，运行 node work/server.cjs 可启动仅限本机的服务。双击启动时优先使用 127.0.0.1:4173，端口被占用时自动切换，以窗口显示的地址为准。再次双击会重新打开已运行的商城。此包不依赖 npm install。正式项目保留 work 目录及旧版备份。
+当前压缩包不包含 work/build.cjs；outputs/index.html 已是可运行网页，修改后重启服务即可。Three.js 与 storefront 脚本位于 outputs/vendor/three-r160.min.js 和 outputs/app.js，便于浏览器缓存并更快解析页面。运行 node work/test-orders.cjs 可执行独立数据库测试，运行 node work/server.cjs 可启动仅限本机的服务。双击启动时优先使用 127.0.0.1:4173，端口被占用时自动切换，以窗口显示的地址为准。再次双击会重新打开已运行的商城。此包不依赖 npm install。正式项目保留 work 目录及旧版备份。
 
 ## 上线前
 
