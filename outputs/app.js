@@ -192,7 +192,7 @@ $('#avatar').onchange=async e=>{
  let img=await createImageBitmap(f),s=Math.min(img.width,img.height),cv=document.createElement('canvas');cv.width=cv.height=240;cv.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,240,240);img.close();portrait=cv;$('#face').textContent='';$('#face').style.backgroundImage='url('+cv.toDataURL()+')';$('#hint').textContent='头像已更新 · 再次点击可替换';paint()
  }catch{$('#hint').textContent='请选择 5 MB 以内的 JPG、PNG 或 WebP 图片'}
 }
-$('#enlarge').onclick=()=>{openBox('印花确认','<p>每列代表 7 天，展示最近 26 周。四项统计覆盖全部导入记录，当前连续天数截至最后一条记录。</p><img alt="印花原稿"><button id="art" class="action">下载印花 PNG</button>');$('#content img').src=print.toDataURL();$('#art').onclick=()=>download(print.toDataURL(),'TR01-print.png')}
+$('#enlarge').onclick=()=>{openBox('查看印花原稿','<p>每列代表 7 天，展示最近 26 周。四项统计覆盖全部导入记录，当前连续天数截至最后一条记录。</p><img alt="印花原稿"><button id="art" class="action">下载印花 PNG</button>');$('#content img').src=print.toDataURL();$('#art').onclick=()=>download(print.toDataURL(),'TR01-print.png')}
 function select(i,move=true){idx=i;document.querySelectorAll('.locations button').forEach((el,j)=>el.setAttribute('aria-pressed',i===j));place(i);if(move)turn(views[i],i);else{angle=views[i];draw()}}
 loc.forEach((x,i)=>{let btn=document.createElement('button');btn.innerHTML='<svg viewBox="0 0 44 38"><path d="M16 6q1-5 6-5t6 5l8 4 6 22-6 2-5-15 1 17H12l1-17-5 15-6-2 6-22zM16 6q6 7 12 0"/><path d="'+(i===1?'M22 10v26':'M16 7q6 13 12 0')+'"/><rect stroke="none" fill="#ff7038" '+['x="15" y="15" width="14" height="6"','x="14" y="14" width="7" height="4"','x="33" y="12" width="4" height="10" transform="rotate(-14 35 17)"','x="16" y="28" width="12" height="4"'][i]+'/></svg>'+x;btn.onclick=()=>select(i);$('.locations').append(btn)})
 palettes.forEach((x,i)=>{let btn=document.createElement('button');btn.style.setProperty('--color',x);btn.setAttribute('aria-label',names[i]);btn.onclick=()=>{col=i;[...$('#colors').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));paint()};$('#colors').append(btn)})
@@ -201,11 +201,11 @@ $('#prev').onclick=()=>turn(angle-PI/4);$('#next').onclick=()=>turn(angle+PI/4);
 let dialog=$('dialog')
 function openBox(t,s){$('#title').textContent=t;$('#content').innerHTML=s;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
-$('#details').onclick=$('#fit').onclick=()=>openBox('TR–01 山地硬壳','<p>'+toneLabel()+'　/　宽松直筒　/　连帽款</p><p>宽阔的后背适合完整展示热力图，前胸与袖臂适合小面积点缀。后腰印花在背包下方若隐若现。</p><p>当前为展示版型，实际尺寸、面料和印花范围待样衣确认。</p>')
-$('#about').onclick=()=>openBox('关于 TOKEN RIDGE','<p>每一个色块，都是你和 AI 一起创作的一天。颜色越深，那天消耗的 Token 越多。</p><p>我们从成衣工厂挑选冲锋衣版型，为你把用量记录排成一张可以穿出门的热力图。</p>')
-$('#help').onclick=()=>openBox('定制指南','<p>1　用示例图试穿，或导入按天汇总的 CSV 文件。</p><p>2　填写用户名和平台，选择位置、颜色和尺码。拖动衣服或使用方向键，查看不同角度。</p><p>3　点击印花放大核对。填写虚拟收货信息，提交订单并模拟付款。</p><button class="action" id="importNow">导入用量数据</button>')||($('#importNow').onclick=()=>{dialog.close();$('#upload').click()})
+$('#details').onclick=$('#fit').onclick=()=>openBox('TR–01 山地硬壳','<p>'+toneLabel()+'　/　宽松直筒　/　连帽款</p><p>后背可展示完整热力图，前胸、袖臂或后腰可展示局部印花。</p><p>当前为展示版型；实际尺寸、面料和印花范围待样衣确认。</p>')
+$('#about').onclick=()=>openBox('关于 TOKEN RIDGE','<p>每个色块对应一天的 Token 用量，颜色深浅呈现每日用量变化。</p><p>把日常 Token 轨迹整理成热力图，预览在 TR–01 山地硬壳上的印花效果。</p>')
+$('#help').onclick=()=>openBox('TR–01 定制指南','<p>1　选衣身颜色 → 导入 CSV 生成轨迹印花 → 调整位置与颜色。</p><p>2　填写用户名与平台，再选择尺码。</p><p>3　拖动查看 TR–01 的不同角度，放大核对印花后填写测试收货信息。</p><p>印花由你导入的用量 CSV 生成，可预览后再提交。</p><button class="action" id="importNow">导入用量数据</button>')||($('#importNow').onclick=()=>{dialog.close();$('#upload').click()})
 function download(url,name){let a=document.createElement('a');a.href=url;a.download=name;a.click()}
-$('#source').onclick=$('#upload').onclick=()=>{openBox('导入用量数据','<p>选择两列 CSV 文件，每行一个日期和 Token 数量。只在本机读取，无需 API 密钥。</p><p class="muted">date,tokens<br>2026-12-01,12500<br>2026-12-02,38600</p><p>取最后一个日期及之前共 182 天，同日用量相加，空白日补零。每列 7 天，从左往右排列。</p><input type="file" id="csv" accept=".csv,text/csv" aria-label="选择用量 CSV"><p id="msg" role="alert"></p><div class="row"><button id="template">下载 CSV 模板 ↓</button><button id="demo">恢复示例数据</button></div>')
+$('#source').onclick=$('#upload').onclick=()=>{openBox('导入 Token 用量','<p>导入按天汇总的 Token 用量，预览近 26 周热力图。数据仅在本机读取，无需 API 密钥。</p><p class="muted">date,tokens<br>2026-12-01,12500<br>2026-12-02,38600</p><p>读取最后一个日期及之前共 182 天，同日用量相加，空白日补零。每列 7 天，从左往右排列。</p><input type="file" id="csv" accept=".csv,text/csv" aria-label="选择用量 CSV"><p id="msg" role="alert"></p><div class="row"><button id="template">下载 CSV 模板 ↓</button><button id="demo">恢复示例数据</button></div>')
 $('#template').onclick=()=>download('data:text/csv;charset=utf-8,'+encodeURIComponent('date,tokens\n'+sample.map((n,i)=>csvCell(new Date(Date.UTC(2026,11,13+i-181)).toISOString().slice(0,10))+','+csvCell(n)).join('\n')),'token-example.csv')
 $('#demo').onclick=()=>{allDays=null;data=sample;$('#source').textContent='示例数据 ↗';$('#period').textContent='最近 26 周';paint();dialog.close()}
 $('#csv').onchange=async e=>{let f=e.target.files[0];if(!f)return
@@ -224,6 +224,7 @@ let catalog={price:69900,sizes:['S','M','L','XL','XXL'],shipping:0},size='',onli
 const money=c=>'¥'+(c/100).toLocaleString('zh-CN',{maximumFractionDigits:2})
 function options(){
  $('#price').textContent=money(catalog.price)
+ $('#buy').textContent=$('#mobileBuy').textContent='填写收货信息 · '+money(catalog.price)
  $('#sizes').replaceChildren()
  catalog.sizes.forEach(x=>{let b=document.createElement('button');b.textContent=x;b.onclick=()=>{size=x;for(const s of $('#sizes').children)s.setAttribute('aria-pressed',s===b)};$('#sizes').append(b)})
  $('#sizes').children[Math.min(1,catalog.sizes.length-1)].click()
@@ -240,7 +241,7 @@ $('#buy').onclick=async()=>{
  if(order?.status==="pending"){openBox("测试收银台","");payment();return}
  if(!$('#user').value.trim().replace(/^@+/,'')||!$('#platform').value.trim()){
  $('#hint').textContent='请填写用户名和平台后继续';$('#user').focus();if($('#user').value.trim().replace(/^@+/,''))$('#platform').focus();return}
- openBox('确认定制与收货信息','<p id="summary"></p><img style="max-height:17vh;object-fit:contain" alt="待印制的图案"><p class="warm" id="testNote"></p><form id="delivery" autocomplete="off"><div class="row"><label>收件人<input name="recipient" required maxlength="32" placeholder="姓名"></label><label>手机<input name="phone" type="tel" inputmode="numeric" pattern="1[0-9]{10}" maxlength="11" required placeholder="11 位手机号"></label></div><label>中国大陆收货地址<input name="address" required minlength="8" maxlength="140" placeholder="省市区、街道和门牌号"></label><div class="row"><label>数量<select name="qty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="fake" type="button">填入测试地址 ↗</button></div><div class="row"><span>合计 · 包邮</span><strong id="bill"></strong></div><label style="display:block"><input style="width:auto" required type="checkbox"> 我已核对印花、尺码和地址</label><small role="alert" id="msg"></small><button class="action" id="submitOrder">提交测试订单</button></form>')
+ openBox('确认定制与收货信息','<p id="summary"></p><img style="max-height:17vh;object-fit:contain" alt="待印制的图案"><p class="warm" id="testNote"></p><form id="delivery" autocomplete="off"><div class="row"><label>收件人<input name="recipient" required maxlength="32" placeholder="姓名"></label><label>手机<input name="phone" type="tel" inputmode="numeric" pattern="1[0-9]{10}" maxlength="11" required placeholder="11 位手机号"></label></div><label>中国大陆收货地址<input name="address" required minlength="8" maxlength="140" placeholder="省市区、街道和门牌号"></label><div class="row"><label>数量<select name="qty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><button id="fake" type="button">填入测试地址 ↗</button></div><div class="row"><span>合计</span><strong id="bill"></strong></div><label style="display:block"><input style="width:auto" required type="checkbox"> 我已核对印花、尺码和地址</label><small role="alert" id="msg"></small><button class="action" id="submitOrder">提交测试订单</button></form>')
  $('#summary').textContent=summary();$('#content img').src=print.toDataURL()
  $('#testNote').textContent=(data===sample?'当前印花为示例用量。':'')+'仅测试，不扣款、不发货，请使用虚拟信息。'+(online?'订单和印花保存在本地测试服务。':'离线演示，订单仅在此页面有效。')
  let f=$('#delivery'),fields=f.elements
@@ -292,3 +293,19 @@ document.querySelectorAll('.locations button').forEach((option,index)=>{
 })
 
 const mobileBuy=$('#mobileBuy'),mobileSummary=$('#mobileSummary');if(mobileBuy){mobileBuy.onclick=()=>$('#buy').click();const updateMobileSummary=()=>{const selected=$('#sizes [aria-pressed="true"]');mobileSummary.textContent=[$('#toneName').textContent,selected?.textContent].filter(Boolean).join(' · ')};updateMobileSummary();new MutationObserver(updateMobileSummary).observe($('#sizes'),{attributes:true,childList:true,subtree:true,attributeFilter:['aria-pressed']});new MutationObserver(updateMobileSummary).observe($('#toneName'),{characterData:true,childList:true,subtree:true})}
+
+if('IntersectionObserver'in window&&!reduce.matches){
+ const sections=[...document.querySelectorAll('.panel>.heading,.panel>section')]
+ let observer
+ try{
+  observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+   if(entry.isIntersecting){entry.target.setAttribute('data-revealed','');observer.unobserve(entry.target)}
+  }),{threshold:.12})
+  sections.forEach(section=>{section.setAttribute('data-reveal','');observer.observe(section)})
+  document.documentElement.setAttribute('data-reveal-ready','')
+ }catch(error){
+  observer?.disconnect()
+  sections.forEach(section=>{section.removeAttribute('data-reveal');section.removeAttribute('data-revealed')})
+  console.error('Scroll reveal unavailable; showing all content.',error)
+ }
+}
