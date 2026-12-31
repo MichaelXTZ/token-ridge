@@ -33,3 +33,26 @@ CanvasRenderingContext2D.prototype.drawImage=function(src,...a){try{
 }catch(e){}
  return prev.call(this,src,...a)};
 })();
+/* v3 capture Three canvas textures; rotate arm print horizontal in texture space */
+(()=>{window.__TR.textures=[];
+try{if(window.THREE&&THREE.CanvasTexture){const O=THREE.CanvasTexture;function CT(...a){const t=new O(...a);window.__TR.textures.push(t);return t}CT.prototype=O.prototype;THREE.CanvasTexture=CT}}catch(e){}
+function fix(){try{(window.__TR.textures||[]).forEach(tex=>{const cv=tex.image;if(!cv||cv.width<512)return;const x=cv.getContext('2d');if(!x)return;
+ const W=cv.width,H=cv.height,d=x.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=0,y1=0,n=0;
+ for(let yy=0;yy<H;yy+=2)for(let xx=0;xx<W;xx+=2){const i=(yy*W+xx)*4,r=d[i],g=d[i+1],b=d[i+2];if(Math.max(r,g,b)-Math.min(r,g,b)>45){n++;if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}}
+ if(n<200)return;const bw=x1-x0,bh=y1-y0;if(bw<40||bh<40)return;
+ const pad=8;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W,x1+pad);y1=Math.min(H,y1+pad);
+ const rw=x1-x0,rh=y1-y0,region=document.createElement('canvas');region.width=rw;region.height=rh;
+ region.getContext('2d').drawImage(cv,x0,y0,rw,rh,0,0,rw,rh);
+ const si=((Math.floor((y0+y1)/2)*W)+Math.max(0,x0-6))*4;
+ x.fillStyle='rgb('+d[si]+','+d[si+1]+','+d[si+2]+')';x.fillRect(x0,y0,rw,rh);
+ if(window.__TR.custom){const img=window.__TR.custom,k=Math.min(rw/img.width,rh/img.height),w=img.width*k,h=img.height*k;
+  x.drawImage(img,x0+(rw-w)/2,y0+(rh-h)/2,w,h)}
+ else if(window.__TR.arm&&rh>rw){const s=rw/rh,w=rw,h=rw*rw/rh;
+  x.save();x.translate(x0+rw/2,y0+rh/2);x.rotate(Math.PI/2);x.scale(s,s);x.drawImage(region,-rw/2,-rh/2);x.restore()}
+ else{x.drawImage(region,x0,y0)}
+ tex.needsUpdate=true})}catch(e){}}
+let timer;function schedule(){clearTimeout(timer);timer=setTimeout(fix,450)}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.locations button,#tones,#colors'))schedule()},true);
+document.addEventListener('change',e=>{if(e.target.type==='file')setTimeout(schedule,800)},true);
+document.addEventListener('drop',()=>setTimeout(schedule,1000),true);
+})();
