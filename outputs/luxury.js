@@ -134,3 +134,9 @@ function reg(f){if(!f||!/^image\//.test(f.type))return;const u=URL.createObjectU
 document.addEventListener('change',e=>{if(e.target.type==='file')reg(e.target.files&&e.target.files[0])},true);
 document.addEventListener('drop',e=>reg(e.dataTransfer&&e.dataTransfer.files[0]),true);
 })();
+
+/* v3.3 ChatGPT critique: focus mode, narrower panel, sharp radius */
+(()=>{const css=`aside{width:min(392px,100vw)!important}.intro{max-width:400px}.panel section,.atelier .drop,#enlarge{border-radius:2px!important}body.focus aside,body.focus .intro,body.focus .rail{opacity:0;pointer-events:none;transform:translateX(24px)}aside,.intro,.rail{transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}#focusBtn{position:fixed;right:22px;bottom:22px;z-index:60;background:rgba(10,10,10,.55);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:11px 20px;letter-spacing:.24em;font-size:10px;cursor:pointer;backdrop-filter:blur(12px)}#focusBtn:hover{border-color:var(--gold);color:var(--gold)}`;
+const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
+const b=document.createElement('button');b.id='focusBtn';b.textContent='FOCUS';b.onclick=()=>{document.body.classList.toggle('focus');b.textContent=document.body.classList.contains('focus')?'EXIT':'FOCUS'};document.body.appendChild(b);
+})();
