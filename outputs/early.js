@@ -56,3 +56,22 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.lo
 document.addEventListener('change',e=>{if(e.target.type==='file')setTimeout(schedule,800)},true);
 document.addEventListener('drop',()=>setTimeout(schedule,1000),true);
 })();
+/* v4 track all 2d canvases; rotate saturated print region on arm */
+(()=>{const seen=new Set();const og=HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext=function(t,...a){const r=og.call(this,t,...a);if(t==='2d')seen.add(this);return r};
+try{if(window.THREE&&THREE.Texture){const O=THREE.Texture;function TX(...a){const t=new O(...a);window.__TR.textures.push(t);return t}TX.prototype=O.prototype;Object.assign(TX,O);THREE.Texture=TX}}catch(e){}
+function fixCanvas(cv){try{if(!cv||cv.width<512||cv.id==='chart')return;const x=cv.getContext('2d');const W=cv.width,H=cv.height,d=x.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=0,y1=0,n=0;
+ for(let yy=0;yy<H;yy+=2)for(let xx=0;xx<W;xx+=2){const i=(yy*W+xx)*4,r=d[i],g=d[i+1],b=d[i+2];if(Math.max(r,g,b)-Math.min(r,g,b)>45){n++;x0=Math.min(x0,xx);x1=Math.max(x1,xx);y0=Math.min(y0,yy);y1=Math.max(y1,yy)}}
+ if(n<200)return;x0=Math.max(0,x0-8);y0=Math.max(0,y0-8);x1=Math.min(W,x1+8);y1=Math.min(H,y1+8);const rw=x1-x0,rh=y1-y0;if(rw<40||rh<40)return;
+ const region=document.createElement('canvas');region.width=rw;region.height=rh;region.getContext('2d').drawImage(cv,x0,y0,rw,rh,0,0,rw,rh);
+ const si=((Math.floor((y0+y1)/2)*W)+Math.max(0,x0-6))*4;x.fillStyle='rgb('+d[si]+','+d[si+1]+','+d[si+2]+')';x.fillRect(x0,y0,rw,rh);
+ if(window.__TR.custom){const img=window.__TR.custom,k=Math.min(rw/img.width,rh/img.height);x.drawImage(img,x0+(rw-img.width*k)/2,y0+(rh-img.height*k)/2,img.width*k,img.height*k)}
+ else if(window.__TR.arm&&rh>rw){x.save();x.translate(x0+rw/2,y0+rh/2);x.rotate(Math.PI/2);x.scale(rw/rh,rw/rh);x.drawImage(region,-rw/2,-rh/2);x.restore()}
+ else x.drawImage(region,x0,y0);
+ (window.__TR.textures||[]).forEach(t=>{if(t.image===cv)t.needsUpdate=true})}catch(e){}}
+function run(){seen.forEach(fixCanvas)}
+let tm;function sched(){clearTimeout(tm);tm=setTimeout(run,650)}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.locations button,#tones,#colors'))sched()},true);
+document.addEventListener('change',e=>{if(e.target.type==='file')setTimeout(sched,900)},true);
+document.addEventListener('drop',()=>setTimeout(sched,1100),true);
+})();
