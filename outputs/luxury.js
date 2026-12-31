@@ -140,3 +140,6 @@ document.addEventListener('drop',e=>reg(e.dataTransfer&&e.dataTransfer.files[0])
 const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
 const b=document.createElement('button');b.id='focusBtn';b.textContent='FOCUS';b.onclick=()=>{document.body.classList.toggle('focus');b.textContent=document.body.classList.contains('focus')?'EXIT':'FOCUS'};document.body.appendChild(b);
 })();
+
+/* v3.4 panel contrast + button nowrap */
+(()=>{const css=`.locations button,#sizes button{white-space:nowrap!important}.locations button svg{display:none!important}.identity input,.panel input{background:transparent!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important}aside,aside section,aside div{color:var(--ink)}aside h2{color:var(--ink)!important;opacity:1!important}.panel{opacity:1!important}`;const s=document.createElement('style');s.textContent=css;document.head.appendChild(s)})();
