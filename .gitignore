@@ -1,0 +1,12 @@
+/TokenRidge-Test/
+/_unpack/
+/token-ridge.zip
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.log
+.DS_Store

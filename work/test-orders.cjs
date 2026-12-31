@@ -1,4 +1,8 @@
 const start=require('./server.cjs'),assert=require('node:assert/strict'),{DatabaseSync}=require('node:sqlite'),fs=require('node:fs'),path=require('node:path'),os=require('node:os')
+const appSource=fs.readFileSync(path.join(__dirname,'../outputs/app.js'),'utf8'),cellStart=appSource.indexOf('csvCell=')+'csvCell='.length,cellEnd=appSource.indexOf(',stage=',cellStart)
+assert.ok(cellStart>0&&cellEnd>cellStart)
+const csvCell=Function('return ('+appSource.slice(cellStart,cellEnd)+')')()
+assert.equal(csvCell('=1+1'),"'=1+1");assert.equal(csvCell('  @SUM(A1)'),"'  @SUM(A1)");assert.equal(csvCell('699'),'699')
 ;(async()=>{
 const file=path.join(os.tmpdir(),crypto.randomUUID()+'.sqlite')
 const server=start(file)
@@ -8,6 +12,14 @@ try{
  let r=await fetch('http://127.0.0.1:'+server.address().port+'/api/'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(obj)})
  assert.equal(r.status,expected);return r.json()}
  const base='http://127.0.0.1:'+server.address().port
+ const catalogResponse=await fetch(base+'/api/catalog',{headers:{origin:'https://michaelxtz.github.io'}})
+ assert.equal(catalogResponse.headers.get('access-control-allow-origin'),'https://michaelxtz.github.io')
+ const preflight=await fetch(base+'/api/orders',{method:'OPTIONS',headers:{origin:'https://michaelxtz.github.io','access-control-request-method':'POST','access-control-request-headers':'content-type'}})
+ assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-methods'),'POST, OPTIONS')
+ const favicon=await fetch(base+'/favicon.svg');assert.equal(favicon.status,200);assert.match(favicon.headers.get('content-type'),/image\/svg\+xml/)
+ const app=await fetch(base+'/app.js');assert.equal(app.status,200);assert.match(app.headers.get('content-type'),/javascript/);assert.ok(Number(app.headers.get('content-length'))>10_000_000);await app.body.cancel()
+ const vendor=await fetch(base+'/vendor/three-r160.min.js');assert.equal(vendor.status,200);assert.match(vendor.headers.get('content-type'),/javascript/);await vendor.body.cancel()
+ const headers=await fetch(base+'/api/catalog');assert.equal(headers.headers.get('x-content-type-options'),'nosniff');assert.equal(headers.headers.get('permissions-policy'),'camera=(), microphone=(), geolocation=()')
  let forwarded=await fetch(base+'/api/orders',{method:'POST',headers:{'content-type':'application/json','origin':base.replace('http:','https:'),'x-forwarded-proto':'https'},body:'{}'})
  assert.equal(forwarded.status,400)
  let foreign=await fetch(base+'/api/orders',{method:'POST',headers:{'content-type':'application/json','origin':'https://example.com','x-forwarded-proto':'https'},body:'{}'})
@@ -21,7 +33,10 @@ try{
  for(const [action,status] of [['fail','pending'],['pay','test_paid'],['pay','test_paid'],['cancel','test_paid']])assert.equal((await send('checkout',{...a,action})).status,status)
  const b=await send('orders',{...item,key:crypto.randomUUID()})
  for(const action of ['cancel','pay'])assert.equal((await send('checkout',{...b,action})).status,'cancelled')
+ for(let i=0;i<23;i++)await send('orders',{},400)
+ const limited=await fetch(base+'/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})
+ assert.equal(limited.status,429);assert.ok(Number(limited.headers.get('retry-after'))>0)
 }finally{await new Promise(r=>server.close(r))}
 let db=new DatabaseSync(file);assert.equal(db.prepare('SELECT count(*) AS n FROM orders').get().n,2);assert.equal(JSON.parse(db.prepare('SELECT details FROM orders LIMIT 1').get().details).garment,'深海蓝');db.close();fs.unlinkSync(file)
-console.log('PASS pricing, validation, duplicate, token, retry, cancellation, persistence')
+console.log('PASS CORS, static assets, security headers, rate limit, CSV formula guard, pricing, validation, duplicate, token, retry, cancellation, persistence')
 })().catch(e=>{console.error(e);process.exitCode=1})
