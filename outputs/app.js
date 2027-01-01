@@ -140,6 +140,7 @@ const swatches=[
  ['熔岩红','#c63a26',[.91,.186,.104]]
 ]
 let tone=0
+document.documentElement.style.setProperty('--frost-grey',swatches[0][1])
 const toneEnglish=['FROST GREY','OBSIDIAN BLACK','DEEP SEA BLUE','TUNDRA GREEN','DUNE BEIGE','LAVA RED']
 const toneLabel=()=>swatches[tone][0]
 function changeTone(i){
