@@ -80,7 +80,7 @@ function turn(a,site=-1){
  let delta=Math.atan2(sin(a-angle),cos(a-angle)),target=angle+delta
  const center=[[0,.025,.16],[-.16,.10,-.15],[.38,.054,.02],[0,-.224,.16]][site]
  let point=center?new T.Vector3(...center).multiplyScalar(3.56).applyEuler(new T.Euler(.035,target,-.062*cos(target),'ZXY')):new T.Vector3()
- let duration=reduce.matches?0:(site>=0?580:Math.round(920+213*Math.abs(delta)))
+ let duration=reduce.matches?0:(site>=0?450:Math.round(920+213*Math.abs(delta)))
  let start=performance.now(),out=auto && center ? .000024 : 0
  // Carry the current pose and velocity into the new move, including interrupted turns.
  flight={start,duration,from:pose(),to:[target,.035,center?(site===0?1.19:1.25):1,point.x*.56,point.y*.53],
@@ -209,10 +209,18 @@ $('#avatar').onchange=async e=>{
 $('#enlarge').onclick=()=>{openBox('查看印花原稿','<p>每列代表 7 天，展示最近 26 周。四项统计覆盖全部导入记录，当前连续天数截至最后一条记录。</p><img alt="印花原稿"><button id="art" class="action">下载印花 PNG</button>');$('#content img').src=print.toDataURL();$('#art').onclick=()=>download(print.toDataURL(),'TR01-print.png')}
 function select(i,move=true){idx=i;document.querySelectorAll('.locations button').forEach((el,j)=>el.setAttribute('aria-pressed',i===j));place(i);if(move)turn(views[i],i);else{angle=views[i];draw()}}
 loc.forEach((x,i)=>{let btn=document.createElement('button');btn.innerHTML='<svg viewBox="0 0 44 38"><path d="M16 6q1-5 6-5t6 5l8 4 6 22-6 2-5-15 1 17H12l1-17-5 15-6-2 6-22zM16 6q6 7 12 0"/><path d="'+(i===1?'M22 10v26':'M16 7q6 13 12 0')+'"/><rect stroke="none" fill="#ff7038" '+['x="15" y="15" width="14" height="6"','x="14" y="14" width="7" height="4"','x="33" y="12" width="4" height="10" transform="rotate(-14 35 17)"','x="16" y="28" width="12" height="4"'][i]+'/></svg>'+x;btn.setAttribute('aria-pressed','false');btn.onclick=()=>select(i);$('.locations').append(btn)})
-palettes.forEach((x,i)=>{let btn=document.createElement('button');btn.style.setProperty('--color',x);btn.setAttribute('aria-label',names[i]);btn.setAttribute('aria-pressed','false');btn.onclick=()=>{col=i;[...$('#colors').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));paint()};$('#colors').append(btn)})
+palettes.forEach((x,i)=>{let btn=document.createElement('button');btn.style.setProperty('--color',x);btn.title=names[i];btn.setAttribute('aria-label',names[i]);btn.setAttribute('aria-pressed','false');btn.onclick=()=>{col=i;[...$('#colors').children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));paint()};$('#colors').append(btn)})
 changeTone(0);$('#colors').children[0].click();select([0,1,2,3].includes(+location.hash.slice(1))&&location.hash?+location.hash.slice(1):0,false);resize()
 $('#prev').onclick=()=>turn(angle-PI/4);$('#next').onclick=()=>turn(angle+PI/4);$('#reset').onclick=()=>turn(views[idx]);$('#home').onclick=()=>$('#stage').focus()
 let dialog=$('dialog')
+const topbar=document.querySelector('.navline'),aside=document.querySelector('aside'),logo=$('.logo'),about=$('#about'),help=$('#help')
+if(topbar&&aside&&logo&&about&&help){
+ topbar.classList.add('tr-topbar')
+ document.body.appendChild(topbar)
+ topbar.appendChild(about)
+ topbar.appendChild(help)
+ topbar.appendChild(logo)
+}
 function openBox(t,s){$('#title').textContent=t;$('#content').innerHTML=s;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 $('#details').onclick=$('#fit').onclick=()=>openBox('TR–01 山地硬壳','<p>'+toneLabel()+'　/　宽松直筒　/　连帽款</p><p>后背可展示完整热力图，前胸、袖臂或后腰可展示局部印花。</p><p>当前为展示版型；实际尺寸、面料和印花范围待样衣确认。</p>')
@@ -238,6 +246,7 @@ let catalog={price:69900,sizes:['S','M','L','XL','XXL'],shipping:0},size='',onli
 const money=c=>'¥'+(c/100).toLocaleString('zh-CN',{maximumFractionDigits:2})
 function options(){
  $('#price').textContent=money(catalog.price)
+ $('.mobile-buy-summary strong').textContent=money(catalog.price)
  $('#buy').textContent=$('#mobileBuy').textContent='填写收货信息 · '+money(catalog.price)
  $('#sizes').replaceChildren()
  catalog.sizes.forEach(x=>{let b=document.createElement('button');b.textContent=x;b.setAttribute('aria-pressed','false');b.onclick=()=>{size=x;for(const s of $('#sizes').children)s.setAttribute('aria-pressed',s===b)};$('#sizes').append(b)})
@@ -294,19 +303,106 @@ function pendingLink(){let pending=order?.status==='pending';$('#shipping').text
 dialog.addEventListener('close',pendingLink)
 service.then(()=>{if(online&&sessionStorage.getItem('testPending')){order=JSON.parse(sessionStorage.getItem('testPending'));pendingLink()}})
 
-document.querySelectorAll('.locations button').forEach((option,index)=>{
+const rail=document.querySelector('.rail')
+if(rail)document.querySelectorAll('.locations button').forEach((option,index)=>{
  const jump=document.createElement('button')
  jump.textContent='0'+(index+1)
  jump.title=option.textContent
  jump.setAttribute('aria-label','切换印花至'+option.textContent)
  jump.onclick=()=>option.click()
- document.querySelector('.rail').append(jump)
+ rail.append(jump)
  const sync=()=>jump.classList.toggle('current',option.getAttribute('aria-pressed')==='true')
  new MutationObserver(sync).observe(option,{attributes:true,attributeFilter:['aria-pressed']})
  sync()
 })
 
-const mobileBuy=$('#mobileBuy'),mobileSummary=$('#mobileSummary');if(mobileBuy){mobileBuy.onclick=()=>$('#buy').click();const updateMobileSummary=()=>{const selected=$('#sizes [aria-pressed="true"]');mobileSummary.textContent=[$('#toneName').textContent,selected?.textContent].filter(Boolean).join(' · ')};updateMobileSummary();new MutationObserver(updateMobileSummary).observe($('#sizes'),{attributes:true,childList:true,subtree:true,attributeFilter:['aria-pressed']});new MutationObserver(updateMobileSummary).observe($('#toneName'),{characterData:true,childList:true,subtree:true})}
+const stepSections=[...document.querySelectorAll('.panel>section')],stepAside=document.querySelector('aside')
+if(stepSections.length&&stepAside){
+ const labels=['选择衣身颜色','生成热力图','选择印花位置','选择印花颜色','选择尺码']
+ const nav=document.createElement('nav'),toggle=document.createElement('button'),current=document.createElement('span'),label=document.createElement('span'),list=document.createElement('ol'),progress=document.createElement('span'),fill=document.createElement('span')
+ nav.className='tr-stepnav';nav.setAttribute('aria-label','定制步骤')
+ toggle.className='tr-stepnav-toggle';toggle.type='button';toggle.setAttribute('aria-expanded','false')
+ current.className='tr-stepnav-current';label.className='tr-stepnav-label'
+ list.id='tr-stepnav-list'
+ progress.className='tr-stepnav-progress';progress.setAttribute('aria-hidden','true');progress.append(fill);nav.append(toggle,list,progress)
+ const entries=stepSections.map((section,index)=>{
+  const name=labels[index]||'定制步骤 '+(index+1),id='tr-step-'+(index+1),item=document.createElement('li'),button=document.createElement('button')
+  section.id=id;section.dataset.step=String(index+1);section.dataset.stepLabel=name
+  button.type='button';button.textContent=name;button.setAttribute('aria-label','跳转至步骤 '+(index+1)+'：'+name)
+  item.append(button);list.append(item)
+  return {section,item,button,name}
+ })
+ stepAside.insertBefore(nav,stepAside.firstChild)
+ let activeStep=0,scrollPauseUntil=0
+ function updateStep(index){
+  activeStep=Math.max(0,Math.min(entries.length-1,index))
+  current.textContent=String(activeStep+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0')
+  label.textContent=entries[activeStep].name
+  fill.style.setProperty('--tr-progress',((activeStep+1)/entries.length*100)+'%')
+  entries.forEach((entry,i)=>{
+   if(i===activeStep)entry.button.setAttribute('aria-current','step')
+   else entry.button.removeAttribute('aria-current')
+   entry.item.dataset.complete=String(i<activeStep)
+  })
+ }
+ function closeSteps(){nav.dataset.open='false';toggle.setAttribute('aria-expanded','false')}
+ toggle.append(current,label)
+ toggle.onclick=()=>{const open=nav.dataset.open!=='true';nav.dataset.open=String(open);toggle.setAttribute('aria-expanded',String(open))}
+ entries.forEach((entry,index)=>entry.button.addEventListener('click',()=>{
+  scrollPauseUntil=performance.now()+700
+  updateStep(index);closeSteps()
+  entry.section.scrollIntoView({behavior:reduce.matches?'auto':'smooth',block:'start'})
+ }))
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nav.dataset.open==='true'){closeSteps();toggle.focus()}})
+ document.addEventListener('click',event=>{if(nav.dataset.open==='true'&&!nav.contains(event.target))closeSteps()})
+ updateStep(0)
+ if('IntersectionObserver'in window){
+  const top=()=>{const style=getComputedStyle(document.documentElement);return ['--topbar-h','--safe-top','--stepnav-h'].reduce((sum,key)=>sum+(parseFloat(style.getPropertyValue(key))||0),16)}
+  const observer=new IntersectionObserver(items=>{
+   if(performance.now()<scrollPauseUntil)return
+   const visible=items.filter(item=>item.isIntersecting).sort((a,b)=>Math.abs(a.boundingClientRect.top-top())-Math.abs(b.boundingClientRect.top-top()))
+   if(visible.length){const index=entries.findIndex(entry=>entry.section===visible[0].target);if(index>=0)updateStep(index)}
+  },{rootMargin:`-${Math.ceil(top())}px 0px -58% 0px`,threshold:[0,.1,.25]})
+  entries.forEach(entry=>observer.observe(entry.section))
+ }
+}
+
+const mobileBuy=$('#mobileBuy'),mobileSummary=$('#mobileSummary'),buybarSummary=$('#tr-buybar-summary'),colorLabel=$('#tr-color-label'),colorStrip=$('#colors')
+function updateBuybarSummary(){
+ const selectedSize=$('#sizes [aria-pressed="true"]'),selectedLocation=$('.locations [aria-pressed="true"]'),shipping=$('#shipping')
+ const values=[$('#toneName').textContent,selectedSize?.textContent,selectedLocation?.textContent,names[col],shipping?.textContent].filter(Boolean)
+ const text=values.join(' · ')
+ if(mobileSummary)mobileSummary.textContent=text
+ if(buybarSummary)buybarSummary.textContent=text
+}
+if(mobileBuy)mobileBuy.onclick=()=>$('#buy').click()
+updateBuybarSummary()
+new MutationObserver(updateBuybarSummary).observe(document.querySelector('.panel'),{attributes:true,childList:true,characterData:true,subtree:true,attributeFilter:['aria-pressed']})
+new MutationObserver(updateBuybarSummary).observe($('#shipping'),{childList:true,characterData:true,subtree:true})
+function syncColorFade(){
+ if(!colorStrip)return
+ colorStrip.toggleAttribute('data-fade-left',colorStrip.scrollLeft>1)
+ colorStrip.toggleAttribute('data-fade-right',colorStrip.scrollLeft+colorStrip.clientWidth<colorStrip.scrollWidth-1)
+}
+function restoreColorLabel(){const selected=colorStrip?.querySelector('[aria-pressed="true"]');if(colorLabel&&selected)colorLabel.textContent=selected.title}
+colorStrip?.addEventListener('pointerover',event=>{const button=event.target.closest('button');if(button&&colorStrip.contains(button)&&colorLabel)colorLabel.textContent=button.title})
+colorStrip?.addEventListener('pointerleave',restoreColorLabel)
+colorStrip?.addEventListener('focusin',event=>{const button=event.target.closest('button');if(button&&colorLabel)colorLabel.textContent=button.title})
+colorStrip?.addEventListener('focusout',event=>{if(!colorStrip.contains(event.relatedTarget))restoreColorLabel()})
+colorStrip?.addEventListener('scroll',syncColorFade,{passive:true})
+new ResizeObserver(syncColorFade).observe(colorStrip)
+new MutationObserver(()=>{syncColorFade();updateBuybarSummary();restoreColorLabel()}).observe(colorStrip,{attributes:true,childList:true,subtree:true,attributeFilter:['aria-pressed']})
+syncColorFade()
+const visualViewport=window.visualViewport
+function syncKeyboard(){
+ const inputFocused=document.activeElement?.matches('input,select,textarea,[contenteditable=true]')
+ const open=innerWidth<1000&&inputFocused&&visualViewport&&innerHeight-visualViewport.height>150
+ document.documentElement.toggleAttribute('data-kb-open',Boolean(open))
+}
+visualViewport?.addEventListener('resize',syncKeyboard)
+visualViewport?.addEventListener('scroll',syncKeyboard)
+document.addEventListener('focusin',syncKeyboard)
+document.addEventListener('focusout',()=>setTimeout(syncKeyboard,0))
 
 if('IntersectionObserver'in window&&!reduce.matches){
  const sections=[...document.querySelectorAll('.panel>.heading,.panel>section')]
