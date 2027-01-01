@@ -385,7 +385,9 @@ main{padding-top:calc(var(--topbar-h) + var(--safe-top));}
 .tr-topbar #help{grid-column:3;grid-row:1;justify-self:end}
 .tr-topbar button{pointer-events:auto;white-space:nowrap}
 html body aside{position:relative;z-index:20!important;width:auto!important;min-width:0;padding-bottom:calc(var(--buybar-h) + var(--safe-bottom) + 24px)}
-.viewer{z-index:2}
+.viewer{z-index:10}
+#stage{z-index:0}
+.intro,.spec,.tools{z-index:2}
 .tr-stepnav{position:sticky;z-index:100;top:calc(var(--topbar-h) + var(--safe-top));height:var(--stepnav-h);min-height:var(--stepnav-h);margin:0 -1px 12px;padding:0 12px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg-panel) 94%,transparent);backdrop-filter:blur(12px)}
 .tr-stepnav-toggle{display:flex;align-items:center;gap:8px;min-height:40px;white-space:nowrap}
 .tr-stepnav-current{font-variant-numeric:tabular-nums;font-size:11px;letter-spacing:.08em}
